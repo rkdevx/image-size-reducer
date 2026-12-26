@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Image Size Reducer — Radhakrishan</title><style>body{font-family:system-ui,sans-serif;max-width:640px;margin:40px auto;padding:20px;line-height:1.5}input,select,button{font-size:16px;padding:10px;margin:6px 0;width:100%}button{background:#111;color:#fff;border:0;border-radius:8px;cursor:pointer}img{max-width:100%}</style></head><body><h1>Image Size Reducer</h1><p>Upload any image (JPG, PNG, WebP, BMP, GIF, AVIF, HEIC where your browser supports it), choose target size and output format. Everything runs in your browser — nothing is uploaded.</p><input type="file" id="f" accept="image/*,.heic,.heif"><label>Target size <input type="number" id="size" value="200" min="1"></label><select id="unit"><option value="1024">KB</option><option value="1048576">MB</option></select><label>Output format <select id="fmt"><option value="image/jpeg">JPG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select></label><button id="go">Reduce & Download</button><p id="msg"></p><img id="prev"><script>
+const $=id=>document.getElementById(id);
+$('go').onclick=async()=>{const file=$('f').files[0];if(!file){$('msg').textContent='Choose an image first.';return}
+const target=+$('size').value*+$('unit').value, fmt=$('fmt').value;
+let bmp;try{bmp=await createImageBitmap(file)}catch(e){$('msg').textContent='This browser could not read that format (HEIC works in Safari). Try JPG/PNG/WebP or use the Python tool from GitHub.';return}
+const canvas=document.createElement('canvas');let w=bmp.width,h=bmp.height;
+async function encode(scale,q){canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));canvas.getContext('2d').drawImage(bmp,0,0,canvas.width,canvas.height);return new Promise(r=>canvas.toBlob(r,fmt,q))}
+let blob=null,scale=1;
+for(let s=1;s>0.05;s*=0.85){let lo=0.01,hi=0.95,best=null;for(let i=0;i<12;i++){let q=(lo+hi)/2,b=await encode(s,q);if(b&&b.size<=target){best=b;lo=q}else hi=q}if(best){blob=best;scale=s;break}}
+if(!blob)blob=await encode(0.05,0.01);
+const ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[fmt];
+const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='reduced.'+ext;a.click();
+$('prev').src=a.href;$('msg').textContent='Done: '+(blob.size/1024).toFixed(1)+' KB, '+canvas.width+'×'+canvas.height;};
+</script><p>By Radhakrishan · <a href="https://github.com/rkdevx/image-size-reducer">GitHub</a></p></body></html>
